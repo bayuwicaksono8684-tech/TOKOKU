@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Snack or beverage product displayed in the Tokoku storefront and tracked in inventory.",
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Unique uppercase SKU code."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Product display name."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Mie Cup", "Mie Instan", "Wafer & Cokelat", "Snack Gurih", "Kopi & Teh", "Sambal & Bumbu", "Keripik", "Kacang & Biji", "Manis & Cokelat", "Biskuit & Wafer", "Pedas & Gurih", "Minuman"],
+          "description": "Storefront category."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 400,
+          "description": "Short tasting notes and packaging details."
+        },
+        "weight": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Net weight or volume label."
+        },
+        "price": {
+          "type": "integer",
+          "description": "Selling price in IDR (1000 to 5000000)."
+        },
+        "stock": {
+          "type": "integer",
+          "description": "Current available inventory quantity (0 to 100000)."
+        },
+        "minStock": {
+          "type": "integer",
+          "description": "Low-stock alert threshold (0 to 10000)."
+        },
+        "imageKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Image asset key or visual preset key."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Optional relative image path or empty string for typographic card."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the product is visible in the storefront."
+        },
+        "isFeatured": {
+          "type": "boolean",
+          "description": "Whether the product appears in featured storefront rows."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who created the product."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "sku",
+        "name",
+        "category",
+        "description",
+        "weight",
+        "price",
+        "stock",
+        "minStock",
+        "imageKey",
+        "imageUrl",
+        "isActive",
+        "isFeatured",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer QRIS checkout order record.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Human-readable order code."
+        },
+        "buyerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated buyer."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Customer display name on the receipt."
+        },
+        "customerNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Optional pickup or delivery note."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered items (1 to 20 entries)."
+        },
+        "totalItems": {
+          "type": "integer",
+          "description": "Total unit count across items (1 to 500)."
+        },
+        "totalAmount": {
+          "type": "integer",
+          "description": "Total payable amount in IDR (1000 to 50000000)."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["QRIS"],
+          "description": "Payment method identifier."
+        },
+        "paymentRef": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Dynamic QRIS reference string."
+        },
+        "qrisPayload": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 512,
+          "description": "EMVCo QRIS payload string encoded into the QR code."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_qris", "awaiting_confirmation", "paid", "completed", "cancelled"],
+          "description": "Lifecycle status of the QRIS order."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        },
+        "paidAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when payment was confirmed."
+        }
+      },
+      "required": [
+        "orderNumber",
+        "buyerId",
+        "customerName",
+        "customerNote",
+        "items",
+        "totalItems",
+        "totalAmount",
+        "paymentMethod",
+        "paymentRef",
+        "qrisPayload",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Immutable inventory movement audit log entry.",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Referenced product document ID."
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Product name snapshot."
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Product SKU snapshot."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["restock", "sale", "adjustment", "initial"],
+          "description": "Reason for stock movement."
+        },
+        "quantityDelta": {
+          "type": "integer",
+          "description": "Signed quantity delta (-10000 to 10000, non-zero)."
+        },
+        "previousStock": {
+          "type": "integer",
+          "description": "Stock level prior to movement."
+        },
+        "newStock": {
+          "type": "integer",
+          "description": "Stock level after movement."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Optional reference note or order number."
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin performing the movement."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "productId",
+        "productName",
+        "sku",
+        "type",
+        "quantityDelta",
+        "previousStock",
+        "newStock",
+        "note",
+        "actorId",
+        "createdAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public merchant configuration for dynamic QRIS generation.",
+      "type": "object",
+      "properties": {
+        "storeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Merchant name embedded in QRIS tag 59."
+        },
+        "merchantCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Merchant city embedded in QRIS tag 60."
+        },
+        "nmid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "National Merchant ID displayed on the QRIS card."
+        },
+        "merchantPan": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32,
+          "pattern": "^[0-9]+$",
+          "description": "Numeric Merchant PAN for QRIS payload tag 26."
+        },
+        "merchantCategoryCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$",
+          "description": "4-digit MCC (e.g., 5411)."
+        },
+        "defaultMinStock": {
+          "type": "integer",
+          "description": "Default low-stock threshold for new items."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who updated settings."
+        }
+      },
+      "required": [
+        "storeName",
+        "merchantCity",
+        "nmid",
+        "merchantPan",
+        "merchantCategoryCode",
+        "defaultMinStock",
+        "updatedAt",
+        "updatedBy"
+      ]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public storefront snack catalog and current stock counts."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Authenticated customer QRIS orders and fulfillment state."
+    },
+    "/stock_movements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Immutable admin-only audit log of stock changes."
+    },
+    "/store_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Public merchant QRIS display configuration (document id: qris)."
+    }
+  }
+}

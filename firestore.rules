@@ -1,0 +1,268 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'bayu.wicaksono8684@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Entity Validation Blueprints (verbatim synced with firebase-blueprint.json) ---
+    function isValidCategory(cat) {
+      return cat in [
+        'Mie Cup', 'Mie Instan', 'Wafer & Cokelat', 'Snack Gurih', 'Kopi & Teh', 'Sambal & Bumbu',
+        'Keripik', 'Kacang & Biji', 'Manis & Cokelat', 'Biskuit & Wafer', 'Pedas & Gurih', 'Minuman'
+      ];
+    }
+
+    function isValidProduct(data) {
+      return data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 32 && data.sku.matches('^[A-Z0-9\\-]+$') &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        isValidCategory(data.category) &&
+        data.description is string && data.description.size() >= 4 && data.description.size() <= 400 &&
+        data.weight is string && data.weight.size() >= 1 && data.weight.size() <= 32 &&
+        data.price is int && data.price >= 1000 && data.price <= 5000000 &&
+        data.stock is int && data.stock >= 0 && data.stock <= 100000 &&
+        data.minStock is int && data.minStock >= 0 && data.minStock <= 10000 &&
+        data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 64 &&
+        data.imageUrl is string && data.imageUrl.size() <= 300 &&
+        data.isActive is bool &&
+        data.isFeatured is bool &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrderStatus(status) {
+      return status in ['pending_qris', 'awaiting_confirmation', 'paid', 'completed', 'cancelled'];
+    }
+
+    function isValidOrder(data) {
+      return data.orderNumber is string && data.orderNumber.size() >= 6 && data.orderNumber.size() <= 32 && data.orderNumber.matches('^[A-Z0-9\\-]+$') &&
+        data.buyerId is string && isValidId(data.buyerId) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80 &&
+        data.customerNote is string && data.customerNote.size() <= 240 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 20 &&
+        data.items[0] is map &&
+        data.items[0].keys().hasAll(['productId', 'name', 'price', 'qty']) &&
+        data.items[0].keys().hasOnly(['productId', 'name', 'price', 'qty']) &&
+        data.items[0].productId is string && isValidId(data.items[0].productId) &&
+        data.items[0].qty is int && data.items[0].qty >= 1 && data.items[0].qty <= 200 &&
+        data.items[0].price is int && data.items[0].price >= 1000 && data.items[0].price <= 5000000 &&
+        data.items[0].name is string && data.items[0].name.size() >= 1 && data.items[0].name.size() <= 100 &&
+        data.totalItems is int && data.totalItems >= 1 && data.totalItems <= 500 &&
+        data.totalAmount is int && data.totalAmount >= 1000 && data.totalAmount <= 50000000 &&
+        data.paymentMethod == 'QRIS' &&
+        data.paymentRef is string && data.paymentRef.size() >= 4 && data.paymentRef.size() <= 64 && data.paymentRef.matches('^[A-Z0-9\\-]+$') &&
+        data.qrisPayload is string && data.qrisPayload.size() >= 20 && data.qrisPayload.size() <= 512 &&
+        isValidOrderStatus(data.status) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('paidAt' in data) || data.paidAt is timestamp);
+    }
+
+    function isValidStockMovement(data) {
+      return data.productId is string && isValidId(data.productId) &&
+        data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 100 &&
+        data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 32 &&
+        data.type in ['restock', 'sale', 'adjustment', 'initial'] &&
+        data.quantityDelta is int && data.quantityDelta >= -10000 && data.quantityDelta <= 10000 && data.quantityDelta != 0 &&
+        data.previousStock is int && data.previousStock >= 0 && data.previousStock <= 100000 &&
+        data.newStock is int && data.newStock >= 0 && data.newStock <= 100000 &&
+        data.newStock == data.previousStock + data.quantityDelta &&
+        data.note is string && data.note.size() <= 200 &&
+        data.actorId is string && isValidId(data.actorId) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 60 &&
+        data.merchantCity is string && data.merchantCity.size() >= 2 && data.merchantCity.size() <= 40 &&
+        data.nmid is string && data.nmid.size() >= 4 && data.nmid.size() <= 40 && data.nmid.matches('^[A-Z0-9\\-]+$') &&
+        data.merchantPan is string && data.merchantPan.size() >= 8 && data.merchantPan.size() <= 32 && data.merchantPan.matches('^[0-9]+$') &&
+        data.merchantCategoryCode is string && data.merchantCategoryCode.matches('^[0-9]{4}$') &&
+        data.defaultMinStock is int && data.defaultMinStock >= 1 && data.defaultMinStock <= 500 &&
+        data.updatedAt is timestamp &&
+        data.updatedBy is string && isValidId(data.updatedBy);
+    }
+
+    // --- Admin Registry (read-only for self-check) ---
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Storefront Products & Inventory ---
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (resource.data.isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(productId) &&
+        incoming().keys().hasAll([
+          'sku', 'name', 'category', 'description', 'weight', 'price',
+          'stock', 'minStock', 'imageKey', 'imageUrl', 'isActive', 'isFeatured',
+          'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'sku', 'name', 'category', 'description', 'weight', 'price',
+          'stock', 'minStock', 'imageKey', 'imageUrl', 'isActive', 'isFeatured',
+          'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidProduct(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'sku', 'name', 'category', 'description', 'weight', 'price',
+            'stock', 'minStock', 'imageKey', 'imageUrl', 'isActive', 'isFeatured', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // --- Customer QRIS Orders ---
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (isAdmin() || resource.data.buyerId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.buyerId == request.auth.uid);
+
+      allow create: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        incoming().keys().hasAll([
+          'orderNumber', 'buyerId', 'customerName', 'customerNote', 'items',
+          'totalItems', 'totalAmount', 'paymentMethod', 'paymentRef', 'qrisPayload',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'orderNumber', 'buyerId', 'customerName', 'customerNote', 'items',
+          'totalItems', 'totalAmount', 'paymentMethod', 'paymentRef', 'qrisPayload',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidOrder(incoming()) &&
+        incoming().buyerId == request.auth.uid &&
+        incoming().status == 'pending_qris' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().buyerId == existing().buyerId &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().paymentRef == existing().paymentRef &&
+        incoming().qrisPayload == existing().qrisPayload &&
+        incoming().totalAmount == existing().totalAmount &&
+        incoming().totalItems == existing().totalItems &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        !(existing().status in ['completed', 'cancelled']) &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'paidAt']) &&
+            (
+              (existing().status == 'pending_qris' && incoming().status in ['awaiting_confirmation', 'paid', 'cancelled']) ||
+              (existing().status == 'awaiting_confirmation' && incoming().status in ['paid', 'cancelled']) ||
+              (existing().status == 'paid' && incoming().status in ['completed', 'cancelled'])
+            ) &&
+            (
+              incoming().status == 'paid'
+                ? incoming().paidAt == request.time
+                : (!('paidAt' in existing()) || incoming().paidAt == existing().paidAt)
+            )
+          ) ||
+          (
+            existing().buyerId == request.auth.uid &&
+            existing().status == 'pending_qris' &&
+            incoming().status in ['awaiting_confirmation', 'cancelled'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // --- Immutable Inventory Movement Logs ---
+    match /stock_movements/{movementId} {
+      allow get: if isAdmin() && isValidId(movementId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(movementId) &&
+        incoming().keys().hasAll([
+          'productId', 'productName', 'sku', 'type', 'quantityDelta',
+          'previousStock', 'newStock', 'note', 'actorId', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'productId', 'productName', 'sku', 'type', 'quantityDelta',
+          'previousStock', 'newStock', 'note', 'actorId', 'createdAt'
+        ]) &&
+        isValidStockMovement(incoming()) &&
+        incoming().actorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/products/$(incoming().productId));
+
+      allow update, delete: if false;
+    }
+
+    // --- Public Store QRIS Settings ---
+    match /store_settings/{settingId} {
+      allow get: if settingId == 'qris';
+      allow list: if false;
+
+      allow create, update: if isAdmin() &&
+        settingId == 'qris' &&
+        incoming().keys().hasAll([
+          'storeName', 'merchantCity', 'nmid', 'merchantPan',
+          'merchantCategoryCode', 'defaultMinStock', 'updatedAt', 'updatedBy'
+        ]) &&
+        incoming().keys().hasOnly([
+          'storeName', 'merchantCity', 'nmid', 'merchantPan',
+          'merchantCategoryCode', 'defaultMinStock', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidStoreSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+  }
+}
