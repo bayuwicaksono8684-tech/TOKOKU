@@ -9,6 +9,22 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'inject-site-url',
+        transformIndexHtml(html: string): string {
+          const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+          const vercelPreview = process.env.VERCEL_URL;
+          const appUrl = process.env.APP_URL;
+          const fallback = 'https://ais-pre-pmxz3gurvfoz6b2rplje7p-142841777150.asia-east1.run.app';
+          const rawSiteUrl = vercelProd
+            ? `https://${vercelProd}`
+            : vercelPreview
+              ? `https://${vercelPreview}`
+              : appUrl || fallback;
+          const siteUrl = rawSiteUrl.replace(/\/+$/, '');
+          return html.replace(/__SITE_URL__/g, siteUrl);
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
