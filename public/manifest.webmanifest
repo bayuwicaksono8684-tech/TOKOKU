@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "Tokoku — Kantin Kejujuran Informa Cinere",
+  "short_name": "Tokoku",
+  "description": "Pesan mie, snack, kopi, dan minuman di Kantin Kejujuran Informa Living Plaza Cinere dengan pembayaran QRIS dinamis dan cek stok otomatis.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "id-ID",
+  "theme_color": "#007A6F",
+  "background_color": "#007A6F",
+  "icons": [
+    {
+      "src": "/assets/pwa-192x192.png?v=4",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pwa-512x512.png?v=4",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pwa-maskable-512x512.png?v=4",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
