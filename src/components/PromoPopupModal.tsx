@@ -592,29 +592,27 @@ export function PromoPopupModal({
           {theme === 'awning_market' && (
             <div className="relative pt-3 pb-6">
               <div className="relative mx-2 rounded-b-[26px] rounded-t-[20px] bg-white border-[3px] border-[#007A6F] shadow-[0_24px_48px_rgba(0,0,0,0.4)] overflow-hidden pb-10">
-                {/* Striped Tokoku storefront awning header */}
-                <div className="relative">
+                {/* Striped Tokoku storefront awning header — unified columns so scallops align perfectly with stripes */}
+                <div className="relative bg-white pb-1">
                   <div
-                    style={{
-                      backgroundImage:
-                        'repeating-linear-gradient(90deg, #FF6A00 0px, #FF6A00 28px, #FFFFFF 28px, #FFFFFF 56px)',
-                    }}
-                    className="h-11 w-full border-b-2 border-[#EA580C]/30 flex items-center justify-center"
+                    className="flex w-full drop-shadow-[0_3px_4px_rgba(11,29,58,0.12)]"
+                    aria-hidden="true"
                   >
-                    <span className="px-4 py-0.5 bg-[#007A6F] text-white font-display text-xs font-extrabold tracking-[0.14em] rounded-full shadow-md border border-white">
-                      {cfg.eyebrow}
-                    </span>
-                  </div>
-                  {/* Scalloped awning bottom edge */}
-                  <div className="flex w-full -mt-1.5" aria-hidden="true">
-                    {Array.from({ length: 12 }).map((_, idx) => (
+                    {Array.from({ length: 9 }).map((_, idx) => (
                       <div
                         key={idx}
-                        className={`flex-1 h-4 rounded-b-full ${
-                          idx % 2 === 0 ? 'bg-[#FF6A00]' : 'bg-white border-b border-x border-[#E2E8F0]'
+                        className={`flex-1 h-14 rounded-b-full ${
+                          idx % 2 === 0
+                            ? 'bg-[#FF6A00]'
+                            : 'bg-white border-b border-x border-[#E2E8F0]'
                         }`}
                       />
                     ))}
+                  </div>
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-3">
+                    <span className="px-4 py-1 bg-[#007A6F] text-white font-display text-xs font-extrabold tracking-[0.14em] rounded-full shadow-md border-2 border-white">
+                      {cfg.eyebrow}
+                    </span>
                   </div>
                 </div>
 
