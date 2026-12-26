@@ -21,7 +21,7 @@ const LEGACY_GENERIC_PATHS = new Set([
   '/src/assets/images/kantin_kopi_sachet_1798034457796.jpg',
 ]);
 
-function resolveBestImageUrl(imageUrl: string, imageKey: string): string {
+export function resolveBestImageUrl(imageUrl: string, imageKey: string): string {
   const trimmed = (imageUrl || '').trim();
   const isLegacyLocalJpg =
     trimmed.startsWith('/assets/products/') && trimmed.endsWith('.jpg');

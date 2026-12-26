@@ -49,6 +49,50 @@
   }
 }
 
+@keyframes promoBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes promoPosterPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translateY(24px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes promoFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(var(--promo-tilt, -4deg));
+  }
+  50% {
+    transform: translateY(-7px) rotate(var(--promo-tilt-alt, -1deg));
+  }
+}
+
+@keyframes promoSparkle {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.8) rotate(12deg);
+    opacity: 0.72;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

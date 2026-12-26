@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { CartDrawer } from './components/CartDrawer';
@@ -6,6 +6,11 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { InventoryView } from './components/InventoryView';
 import { OrdersView } from './components/OrdersView';
 import { ProductDetailModal } from './components/ProductDetailModal';
+import {
+  pickRandomPromoSelection,
+  PosterThemeId,
+  PromoPopupModal,
+} from './components/PromoPopupModal';
 import { QrisCheckoutModal } from './components/QrisCheckoutModal';
 import { SplashScreen } from './components/SplashScreen';
 import { StorefrontView } from './components/StorefrontView';
@@ -58,6 +63,13 @@ function TokokuApp() {
 
   const [qrisOpen, setQrisOpen] = useState(false);
   const [qrisExistingOrder, setQrisExistingOrder] = useState<Order | null>(null);
+
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [promoSelection, setPromoSelection] = useState<{
+    product: Product;
+    theme: PosterThemeId;
+  } | null>(null);
+  const hasShownPromoRef = useRef(false);
 
   const [toast, setToast] = useState<string | null>(null);
 
@@ -228,6 +240,60 @@ function TokokuApp() {
     [showToast],
   );
 
+  // Show a random product poster popup once per visit after the splash screen fades out
+  useEffect(() => {
+    if (
+      hasShownPromoRef.current ||
+      showSplash ||
+      loadingProducts ||
+      products.length === 0 ||
+      activeTab !== 'etalase' ||
+      selectedProduct ||
+      cartOpen ||
+      qrisOpen
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      const picked = pickRandomPromoSelection(products);
+      if (picked) {
+        hasShownPromoRef.current = true;
+        setPromoSelection(picked);
+        setPromoOpen(true);
+      }
+    }, 180);
+
+    return () => window.clearTimeout(timer);
+  }, [showSplash, loadingProducts, products, activeTab, selectedProduct, cartOpen, qrisOpen]);
+
+  const handleBuyFromPromo = useCallback((product: Product) => {
+    if (product.stock <= 0) {
+      setPromoOpen(false);
+      return;
+    }
+    setPromoOpen(false);
+    setCart([
+      {
+        productId: product.id,
+        sku: product.sku,
+        name: product.name,
+        weight: product.weight,
+        price: product.price,
+        qty: 1,
+        maxStock: product.stock,
+        imageUrl: product.imageUrl,
+        imageKey: product.imageKey,
+        category: product.category,
+      },
+    ]);
+    setCartOpen(false);
+    setSelectedProduct(null);
+    setActiveTab('etalase');
+    setQrisExistingOrder(null);
+    setQrisOpen(true);
+  }, []);
+
   const handleUpdateCartQty = useCallback((productId: string, nextQty: number) => {
     setCart((prev) => {
       if (nextQty <= 0) {
@@ -366,6 +432,14 @@ function TokokuApp() {
         onOrderUpdated={refreshAll}
         onClearCart={handleClearCart}
         onOpenOrders={() => setActiveTab('pesanan')}
+      />
+
+      <PromoPopupModal
+        open={promoOpen}
+        product={promoSelection?.product || null}
+        theme={promoSelection?.theme || 'flash_red'}
+        onClose={() => setPromoOpen(false)}
+        onBuyNow={handleBuyFromPromo}
       />
 
       {toast && (
